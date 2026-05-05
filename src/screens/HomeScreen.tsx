@@ -1,8 +1,21 @@
 import { Pressable, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCryLog } from '../context/CryLogContext';
+import type { RootStackParamList } from '../navigation/types';
 
 export default function HomeScreen() {
-  const { todayCount, isLoading, logCryToday } = useCryLog();
+  const { todayCount, isLoading } = useCryLog();
+  const navigation = useNavigation();
+
+  const openLogCry = () => {
+    const root =
+      navigation.getParent() as NativeStackNavigationProp<
+        RootStackParamList,
+        'MainTabs'
+      > | null;
+    root?.navigate('LogCryOptions');
+  };
 
   if (isLoading) {
     return (
@@ -30,14 +43,14 @@ export default function HomeScreen() {
 
         <Pressable
           style={({ pressed }) => [
-            styles.button,
-            pressed && styles.buttonPressed,
+            styles.primaryButton,
+            pressed && styles.primaryButtonPressed,
           ]}
-          onPress={() => void logCryToday()}
+          onPress={openLogCry}
           accessibilityRole="button"
-          accessibilityLabel="Log that I cried today"
+          accessibilityLabel="I cried today"
         >
-          <Text style={styles.buttonText}>I cried today</Text>
+          <Text style={styles.primaryButtonText}>I cried today</Text>
         </Pressable>
       </View>
 
@@ -93,16 +106,16 @@ const styles = StyleSheet.create({
     color: '#5C3D4D',
     marginBottom: 20,
   },
-  button: {
+  primaryButton: {
     backgroundColor: '#E8A0BF',
     paddingVertical: 16,
     borderRadius: 14,
     alignItems: 'center',
   },
-  buttonPressed: {
+  primaryButtonPressed: {
     opacity: 0.88,
   },
-  buttonText: {
+  primaryButtonText: {
     fontSize: 17,
     fontWeight: '700',
     color: '#FFFFFF',

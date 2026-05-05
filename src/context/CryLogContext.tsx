@@ -7,63 +7,74 @@ import React, {
   useState,
 } from 'react';
 import type { CalendarProps } from 'react-native-calendars';
+import type { CryLogEntry, CryType } from '../storage/cryStorage';
 import * as cryStorage from '../storage/cryStorage';
 
 type MarkedDates = NonNullable<CalendarProps['markedDates']>;
 
 type CryLogContextValue = {
-  dates: string[];
+  entries: CryLogEntry[];
   todayCount: number;
   isLoading: boolean;
   refresh: () => Promise<void>;
-  logCryToday: () => Promise<void>;
+  logCryToday: (type: CryType) => Promise<void>;
   markedDates: MarkedDates;
 };
 
 const CryLogContext = createContext<CryLogContextValue | null>(null);
 
 export function CryLogProvider({ children }: { children: React.ReactNode }) {
-  const [dates, setDates] = useState<string[]>([]);
+  const [entries, setEntries] = useState<CryLogEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const next = await cryStorage.loadCryDates();
-    setDates(next);
+    const next = await cryStorage.loadCryEntries();
+    setEntries(next);
   }, []);
 
   useEffect(() => {
     void refresh().finally(() => setIsLoading(false));
   }, [refresh]);
 
-  const logCryToday = useCallback(async () => {
-    await cryStorage.addCryForToday();
-    await refresh();
-  }, [refresh]);
+  const logCryToday = useCallback(
+    async (type: CryType) => {
+      await cryStorage.addCryForToday(type);
+      await refresh();
+    },
+    [refresh],
+  );
 
   const todayCount = useMemo(
-    () => cryStorage.countToday(dates),
-    [dates],
+    () => cryStorage.countToday(entries),
+    [entries],
   );
 
   const markedDates = useMemo<MarkedDates>(() => {
-    const uniqueDays = new Set(dates);
+    const days = cryStorage.uniqueDays(entries);
     const out: MarkedDates = {};
-    for (const day of uniqueDays) {
+    for (const day of days) {
       out[day] = { marked: true, dotColor: '#E8A0BF' };
     }
     return out;
-  }, [dates]);
+  }, [entries]);
 
   const value = useMemo(
     () => ({
-      dates,
+      entries,
       todayCount,
       isLoading,
       refresh,
       logCryToday,
       markedDates,
     }),
-    [dates, todayCount, isLoading, refresh, logCryToday, markedDates],
+    [
+      entries,
+      todayCount,
+      isLoading,
+      refresh,
+      logCryToday,
+      markedDates,
+    ],
   );
 
   return (
